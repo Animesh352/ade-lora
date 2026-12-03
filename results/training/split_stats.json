@@ -1,0 +1,20 @@
+{
+  "train": {
+    "documents": 2378,
+    "sentences": 16850,
+    "positive_sentences": 3447,
+    "gold_pairs": 5359
+  },
+  "validation": {
+    "documents": 297,
+    "sentences": 2100,
+    "positive_sentences": 414,
+    "gold_pairs": 624
+  },
+  "test": {
+    "documents": 297,
+    "sentences": 2010,
+    "positive_sentences": 411,
+    "gold_pairs": 650
+  }
+}
