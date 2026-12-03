@@ -1,9 +1,9 @@
-# Flan-T5 base + LoRA on ADE-Corpus-V2 pair extraction.
+# Flan-T5 base + LoRA on ADE-Corpus-V2 pair extraction, trained on every negative sentence.
 model = "google/flan-t5-base"
 raw_dir = "data/raw"
 split_seed = 13
 split_fractions = [0.8, 0.1, 0.1]
-neg_per_pos = 1.0
+neg_per_pos = 4.0  # keeps every training negative (natural ratio, about 3.9 per positive)
 
 max_source_len = 256
 max_target_len = 160

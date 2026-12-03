@@ -1,0 +1,45 @@
+{
+  "n_sentences": 2010,
+  "pairs_exact": {
+    "precision": 0.5201037613488976,
+    "recall": 0.6178736517719569,
+    "f1": 0.5647887323943662,
+    "tp": 401,
+    "n_pred": 771,
+    "n_gold": 649
+  },
+  "pairs_lenient": {
+    "precision": 0.6121919584954605,
+    "recall": 0.7272727272727273,
+    "f1": 0.6647887323943662,
+    "tp": 472,
+    "n_pred": 771,
+    "n_gold": 649
+  },
+  "detection": {
+    "precision": 0.6362179487179487,
+    "recall": 0.9659367396593674,
+    "f1": 0.7671497584541063,
+    "tp": 397,
+    "n_pred": 624,
+    "n_gold": 411,
+    "accuracy": 0.8800995024875622
+  },
+  "well_formed_rate": 0.9985074626865672,
+  "grounded_rate": 0.9922178988326849,
+  "recall_unseen_drug": {
+    "recall": 0.5390625,
+    "tp": 69,
+    "n_gold": 128
+  },
+  "recall_seen_drug": {
+    "recall": 0.6372360844529751,
+    "tp": 332,
+    "n_gold": 521
+  },
+  "mode": "lora",
+  "split": "test",
+  "model": "/home/user/models/flan-t5-base",
+  "seconds": 279.2,
+  "sentences_per_s": 7.2
+}
