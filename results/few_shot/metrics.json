@@ -1,0 +1,50 @@
+{
+  "n_sentences": 2010,
+  "pairs_exact": {
+    "precision": 0.030603804797353185,
+    "recall": 0.05701078582434515,
+    "f1": 0.03982777179763186,
+    "tp": 37,
+    "n_pred": 1209,
+    "n_gold": 649
+  },
+  "pairs_lenient": {
+    "precision": 0.043837882547559964,
+    "recall": 0.08166409861325115,
+    "f1": 0.05705059203444563,
+    "tp": 53,
+    "n_pred": 1209,
+    "n_gold": 649
+  },
+  "detection": {
+    "precision": 0.22746071133167908,
+    "recall": 0.6690997566909975,
+    "f1": 0.3395061728395062,
+    "tp": 275,
+    "n_pred": 1209,
+    "n_gold": 411,
+    "accuracy": 0.46766169154228854
+  },
+  "well_formed_rate": 0.6124378109452736,
+  "grounded_rate": 0.21339950372208435,
+  "recall_unseen_drug": {
+    "recall": 0.0625,
+    "tp": 8,
+    "n_gold": 128
+  },
+  "recall_seen_drug": {
+    "recall": 0.05566218809980806,
+    "tp": 29,
+    "n_gold": 521
+  },
+  "mode": "few-shot",
+  "split": "test",
+  "model": "/home/user/models/flan-t5-base",
+  "seconds": 401.4,
+  "sentences_per_s": 5.01,
+  "shots": [
+    "Acute myocardial necrosis during administration of amsacrine.",
+    "We report a case of Ritalin-associated cataract and glaucoma.",
+    "Ocular toxicity by latex of Calotropis procera (Sodom apple)."
+  ]
+}

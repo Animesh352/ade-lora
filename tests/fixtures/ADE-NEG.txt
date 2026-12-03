@@ -1,0 +1,6 @@
+100 NEG The patient recovered fully after the drug was stopped.
+200 NEG Serum lithium was measured daily.
+300 NEG A 45-year-old woman was admitted.
+400 NEG No adverse events were seen in this cohort.
+400 NEG Follow-up lasted two years.
+500 NEG Treatment was well tolerated.
