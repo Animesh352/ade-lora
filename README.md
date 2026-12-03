@@ -22,7 +22,8 @@ The output is plain text because the T5 vocabulary has no curly braces, so JSON 
 | Zero-shot | 0.002 | 0.005 | 0.003 (0.000 to 0.006) | 0.004 | 0.306 | 0.818 | 0.008 |
 | Few-shot (3 examples) | 0.031 | 0.057 | 0.040 (0.028 to 0.052) | 0.057 | 0.340 | 0.612 | 0.062 |
 | QA pipeline | 0.160 | 0.353 | 0.220 (0.199 to 0.244) | 0.303 | 0.426 | 1.000 | 0.320 |
-| **LoRA (this repo)** | **0.520** | **0.618** | **0.565 (0.532 to 0.600)** | **0.665** | **0.767** | **0.999** | **0.539** |
+| LoRA, 1:1 negatives (first run) | 0.520 | 0.618 | 0.565 (0.532 to 0.600) | 0.665 | 0.767 | 0.999 | 0.539 |
+| **LoRA, all negatives (this repo)** | **0.729** | **0.604** | **0.660 (0.626 to 0.697)** | **0.748** | **0.867** | **1.000** | **0.516** |
 
 Test split: 2,010 sentences from 297 held-out PubMed abstracts (411 positive and 1,599 negative sentences, 649 unique gold pairs after normalization). No abstract in the test split contributes any sentence to training or validation.
 
@@ -35,18 +36,18 @@ What the columns mean:
 - **Unseen-drug recall**: exact recall on the 128 test gold pairs whose drug never appears in a training pair.
 - **95% CI**: percentile bootstrap over test sentences, 1,000 resamples.
 
-The full error analysis is in [results/error_analysis.md](results/error_analysis.md). Per-sentence predictions for every run are in `results/*/predictions.jsonl`, and a hand audit of 40 false alarms is in [results/false_alarm_audit.md](results/false_alarm_audit.md).
+The full error analysis is in [results/error_analysis.md](results/error_analysis.md). Per-sentence predictions for every run are in `results/*/predictions.jsonl`, and a hand audit of 40 false alarms from the first run is in [results/false_alarm_audit.md](results/false_alarm_audit.md).
 
 ### What the numbers say
 
-- **LoRA helps a lot.** Exact F1 goes from 0.220 with the best prompting baseline to 0.565, and the confidence intervals do not overlap. The adapter trains 2.67% of the parameters.
+- **LoRA helps a lot.** Exact F1 goes from 0.220 with the best prompting baseline to 0.660, and the confidence intervals do not overlap. The adapter trains 2.67% of the parameters.
 - **The base model cannot do this task from a prompt.** Zero-shot it mostly copies the answer template back: 1,445 of 2,010 outputs were literally "drug: drug> | effect: effect>". Three examples barely help. Splitting the task into three plain questions works better but can only return one pair per sentence.
-- **The main weakness is false alarms.** Detection recall is 0.97, but precision is 0.64: the model reported a pair on 227 of the 1,599 negative test sentences. Training used one negative per positive, while the test set has about four, so the model was never pushed hard on negatives.
-- **Some of those false alarms are probably missing labels.** In a hand read of 40 of them, 13 looked to me like real drug and adverse effect statements that the corpus leaves unannotated (for example "Atypical antipsychotic induced mild hypothermia."), 7 were arguable and 20 were real mistakes, mostly a treated condition read as a side effect. This is my judgment, not expert annotation, so I report the measured precision as is.
-- **Recall drops as sentences get busier.** Exact recall is 0.82 for sentences with one gold pair, 0.54 with two and 0.39 with three or more.
-- **Span boundaries cost about 0.10 F1.** Lenient F1 is 0.665 against 0.565 exact. Typical case: the model writes "baclofen withdrawal syndrome" where the gold effect is "withdrawal syndrome".
-- **New drugs are harder.** Exact recall is 0.54 on drugs never seen in training against 0.64 on seen drugs.
-- **Validation looked better than test.** Validation exact F1 was 0.69 after epoch 1 and 0.70 after epoch 2, but that subset was half positive. The test split keeps its natural mix, which is why its numbers are lower.
+- **Training on every negative fixed most false alarms.** The first run sampled one negative per positive, while the test set has about four. It reported a pair on 227 of the 1,599 negative test sentences (detection precision 0.64). Training on all 13,403 training negatives cut that to 65 (precision 0.85) and raised exact F1 from 0.565 to 0.660, with no overlap between the intervals. The cost: detection recall fell from 0.97 to 0.89, so 47 positive sentences now get `none`, and training took 4.2 hours instead of 1.6.
+- **Some false alarms are probably missing labels.** In a hand read of 40 of the first run's false alarms, 13 looked to me like real drug and adverse effect statements that the corpus leaves unannotated (for example "Atypical antipsychotic induced mild hypothermia."), 7 were arguable and 20 were real mistakes, mostly a treated condition read as a side effect. The retrained model still flags 10 of those 40: 4 of the 20 mistakes, but also 5 of the 13 likely missing labels. This is my judgment, not expert annotation, so I report the measured precision as is.
+- **Recall drops as sentences get busier.** Exact recall is 0.77 for sentences with one gold pair, 0.56 with two and 0.41 with three or more.
+- **Span boundaries cost about 0.09 F1.** Lenient F1 is 0.748 against 0.660 exact. Typical case: the model writes "baclofen withdrawal syndrome" where the gold effect is "withdrawal syndrome".
+- **New drugs are harder.** Exact recall is 0.52 on drugs never seen in training against 0.63 on seen drugs.
+- **Validation looked better than test.** Validation exact F1 was 0.67 after epoch 1 and 0.75 after epoch 2, but that subset was half positive. The test split keeps its natural mix, which is why its numbers are lower.
 
 ## Choices and why
 
@@ -55,7 +56,8 @@ The full error analysis is in [results/error_analysis.md](results/error_analysis
 | Task | Drug and adverse effect pair extraction | Narrow, has a single right answer per sentence, and can be scored exactly. It is also a real step in pharmacovigilance pipelines. |
 | Data | ADE-Corpus-V2 (Gurulingappa et al., 2012), original release files | Open and downloadable without an account. The original files keep PubMed IDs, which makes a document-level split possible. The Hugging Face copy drops them. |
 | Split | 80/10/10 by PubMed ID, seed 13 | Sentences from the same abstract share drugs and wording. A sentence-level split would leak them into the test set and inflate scores. |
-| Model | Flan-T5 base (248M parameters, Apache-2.0) | Small enough to fine-tune on 4 CPU cores in about 1.6 hours. It is instruction-tuned, so the prompting baselines are a fair comparison and not a straw man. |
+| Model | Flan-T5 base (248M parameters, Apache-2.0) | Small enough to fine-tune on 4 CPU cores (4.2 hours for the reported run). It is instruction-tuned, so the prompting baselines are a fair comparison and not a straw man. |
+| Negatives | Every training negative (13,403, about 3.9 per positive) | Matches the test mix. The first run sampled 1:1 and produced 3.5 times as many false alarms on the test split. |
 | Adapter | LoRA r=16, alpha=32, dropout 0.05 on all attention and MLP projections | 6.8M trainable parameters (2.67% of the model). The adapter file is 26 MB. |
 | Metric | Exact pair F1 | It is what a downstream database of drug and effect pairs would need. Lenient F1 is reported next to it so boundary disagreements are visible. |
 
@@ -69,7 +71,7 @@ All baselines use the same base model with no training:
 
 ## Reproduce
 
-Requires Python 3.11 or newer. Training runs on CPU (about 1.6 hours on 4 cores, peak about 8 GB RAM) or on a GPU.
+Requires Python 3.11 or newer. Training runs on CPU (about 4.2 hours on 4 cores, peak about 8 GB RAM) or on a GPU.
 
 ```bash
 pip install -e ".[train,dev]"
@@ -85,8 +87,12 @@ python -m adelora.evaluate --config configs/flan_t5_base_lora.toml --mode qa-pip
 python -m adelora.evaluate --config configs/flan_t5_base_lora.toml --mode few-shot --split test --out results/few_shot
 python -m adelora.evaluate --config configs/flan_t5_base_lora.toml --mode zero-shot --split test --out results/zero_shot
 
+# optional: the 1:1 first run, for comparison
+python -m adelora.train --config configs/flan_t5_base_lora_1to1.toml
+python -m adelora.evaluate --config configs/flan_t5_base_lora_1to1.toml --mode lora --split test --out results/lora_1to1
+
 # results table and error analysis
-python -m adelora.analysis --runs results/zero_shot results/few_shot results/qa_pipeline results/lora \
+python -m adelora.analysis --runs results/zero_shot results/few_shot results/qa_pipeline results/lora_1to1 results/lora \
     --focus results/lora --config configs/flan_t5_base_lora.toml --out results/error_analysis.md
 ```
 
@@ -95,7 +101,7 @@ The config loads `google/flan-t5-base` from the Hugging Face Hub. If the Hub is 
 ## Layout
 
 ```
-configs/                run config (TOML)
+configs/                run configs (TOML): the reported run and the 1:1 first run
 scripts/                data download, T5X checkpoint converter
 src/adelora/data.py     corpus loading, document-level split, negative sampling
 src/adelora/fmt.py      prompt, target format and output parser
@@ -109,12 +115,12 @@ tests/                  unit tests for data, format, metrics and the bootstrap
 
 ## Limits
 
-- One training run, one seed, two epochs on CPU. I did not tune hyperparameters beyond fitting the run in memory, so these numbers are a floor for this setup, not a best case.
-- Negatives were sampled 1:1 for training. Training with the natural negative rate, or adding a detection threshold, is the obvious next step for precision. I have not run it.
+- Two training runs that differ only in the negative ratio, one seed each, two epochs on CPU. I did not tune other hyperparameters beyond fitting the run in memory, so these numbers are a floor for this setup, not a best case.
+- I did not try a detection threshold or a separate negative filter, which could trade the remaining false alarms against recall.
 - Exact match is strict, and the corpus has its own quirks (missing labels on some negatives, the same pair annotated twice with different casing). Lenient F1 and the audit are there to show how much that matters.
 - The QA pipeline baseline returns at most one pair per sentence by design, which caps its recall.
 - Validation during training used a fixed 300-sentence subset to keep CPU time down.
-- Resuming from a checkpoint restores the optimizer, scheduler, batch order and torch RNG, but not the exact dropout state in the middle of an epoch, so a resumed run can differ slightly from an uninterrupted one. The reported run did not resume.
+- Resuming from a checkpoint restores the optimizer, scheduler, batch order and torch RNG, but not the exact dropout state in the middle of an epoch, so a resumed run can differ slightly from an uninterrupted one. Neither reported run resumed.
 - `transformers` is pinned below 5. Version 5 ties the T5 output layer to the input embeddings when loading, which breaks Flan-T5 checkpoints converted from T5X.
 
 ## Data and license

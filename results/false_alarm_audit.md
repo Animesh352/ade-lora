@@ -1,6 +1,6 @@
-# Hand audit of LoRA false alarms
+# Hand audit of LoRA false alarms (first run, 1:1 negatives)
 
-The LoRA model reported a pair on 227 test sentences that the corpus marks as negative.
+The first LoRA run (results/lora_1to1) reported a pair on 227 test sentences that the corpus marks as negative.
 I read a random sample of 40 of them (seed 1) and judged each one myself. These are my own calls, not expert annotation.
 
 - Reads as an ADE report that the corpus left unannotated: 13
@@ -51,3 +51,7 @@ So a real share of the false alarms are likely missing labels in the corpus, whi
 | 37 | Transient high rates of infusion of Intralipid appears to be a factor in the aetiology of the condition. | Intralipid / aetiology | arguable |
 | 38 | Despite aggressive therapy with amphotericin B, the neonate succumbed to overwhelming systemic candidiasis. | amphotericin B / overwhelming systemic candidiasis | model error |
 | 39 | She presented the same symptoms after oral intake of metamizole. | metamizole / symptoms | arguable |
+
+## Retrained model (all negatives)
+
+The retrained model (results/lora) still reports a pair on 10 of these 40 sentences: 5 of the 13 that read as ADE reports, 1 of the 7 arguable ones and 4 of the 20 model errors. All 65 of its false alarms on the test split are among the first run's 227.

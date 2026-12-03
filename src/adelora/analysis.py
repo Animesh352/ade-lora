@@ -98,7 +98,7 @@ def main() -> None:
         pe, pl, de = m["pairs_exact"], m["pairs_lenient"], m["detection"]
         lo, hi = bootstrap_f1([sentence_counts(rec) for rec in load_preds(Path(r))])
         lines.append(
-            f"| {m['mode']} | {pe['precision']:.3f} | {pe['recall']:.3f} | "
+            f"| {Path(r).name} | {pe['precision']:.3f} | {pe['recall']:.3f} | "
             f"{pe['f1']:.3f} ({lo:.3f} to {hi:.3f}) | "
             f"{pl['f1']:.3f} | {de['f1']:.3f} | {m['well_formed_rate']:.3f} | "
             f"{m['recall_unseen_drug']['recall']:.3f} (n={m['recall_unseen_drug']['n_gold']}) |"

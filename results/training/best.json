@@ -1,8 +1,8 @@
 {
   "epoch": 2,
-  "step": 862,
-  "val_pairs_exact_f1": 0.7027027027027027,
-  "val_detection_f1": 0.9153605015673981,
+  "step": 2108,
+  "val_pairs_exact_f1": 0.7506053268765134,
+  "val_detection_f1": 0.9209621993127147,
   "val_well_formed": 1.0,
-  "elapsed_s": 5920.3
+  "elapsed_s": 15058.0
 }
