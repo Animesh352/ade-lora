@@ -4,6 +4,10 @@ LoRA fine-tuning of Flan-T5 base to pull (drug, adverse effect) pairs out of med
 
 [![CI](https://github.com/Animesh352/ade-lora/actions/workflows/ci.yml/badge.svg)](https://github.com/Animesh352/ade-lora/actions/workflows/ci.yml)
 
+**In short:** a 26 MB LoRA adapter on a 248M-parameter model raises exact pair F1 on held-out abstracts from 0.220 (best prompting baseline) to 0.660, trained on 4 CPU cores. The test split shares no abstract with training, exact F1 comes with a 95% bootstrap interval, and the errors are broken down and partly audited by hand.
+
+![Exact F1 by method with 95% bootstrap intervals](docs/figures/exact_f1.png)
+
 ## Task
 
 Given one sentence from a PubMed case report, list every drug that the sentence says caused an adverse effect, together with that effect, or answer `none`.
@@ -14,6 +18,42 @@ Output:   drug: Pentazocine | effect: fibrous myopathy ; drug: Pentazocine | eff
 ```
 
 The output is plain text because the T5 vocabulary has no curly braces, so JSON is not an option for this model.
+
+## How it works
+
+### Pipeline
+
+```mermaid
+flowchart LR
+    raw["ADE-Corpus-V2<br/>original release files"] --> dl["download_data.py<br/>SHA-256 checked"]
+    dl --> split["Split by PubMed ID<br/>80 / 10 / 10, seed 13"]
+    split --> train["Train<br/>2,378 abstracts<br/>16,850 sentences"]
+    split --> val["Validation<br/>300-sentence subset"]
+    split --> test["Test<br/>297 abstracts<br/>2,010 sentences"]
+    train --> lora["LoRA training<br/>Flan-T5 base, r = 16<br/>2 epochs on CPU"]
+    val --> lora
+    lora --> adapter["Adapter<br/>6.8M params, 26 MB"]
+    adapter --> infer["Generate answers<br/>for every test sentence"]
+    test --> infer
+    test --> base["Baselines, no training<br/>zero-shot, few-shot,<br/>QA pipeline"]
+    infer --> parse["Parse text into<br/>(drug, effect) pairs"]
+    base --> parse
+    parse --> score["Score<br/>exact, lenient, detection,<br/>bootstrap 95% CI"]
+    score --> errors["Error analysis<br/>and false alarm audit"]
+```
+
+The split is done by abstract, not by sentence, so no test abstract leaks wording or drug names into training. All five runs go through the same parser and scorer.
+
+### One sentence through the model
+
+```mermaid
+flowchart LR
+    s["Case-report sentence"] --> p["Prompt<br/>instruction + sentence"]
+    p --> m["Flan-T5 base, frozen<br/>+ LoRA adapter on attention<br/>and MLP projections"]
+    m --> t["Text answer<br/>drug: X | effect: Y ; ...<br/>or none"]
+    t --> pr["Parser"]
+    pr --> out["List of (drug, effect) pairs"]
+```
 
 ## Results
 
@@ -39,6 +79,8 @@ What the columns mean:
 The full error analysis is in [results/error_analysis.md](results/error_analysis.md). Per-sentence predictions for every run are in `results/*/predictions.jsonl`, and a hand audit of 40 false alarms from the first run is in [results/false_alarm_audit.md](results/false_alarm_audit.md).
 
 ### What the numbers say
+
+![False alarms and misses, first run against the retrained model](docs/figures/first_run_vs_retrained.png)
 
 - **LoRA helps a lot.** Exact F1 goes from 0.220 with the best prompting baseline to 0.660, and the confidence intervals do not overlap. The adapter trains 2.67% of the parameters.
 - **The base model cannot do this task from a prompt.** Zero-shot it mostly copies the answer template back: 1,445 of 2,010 outputs were literally "drug: drug> | effect: effect>". Three examples barely help. Splitting the task into three plain questions works better but can only return one pair per sentence.
@@ -94,6 +136,10 @@ python -m adelora.evaluate --config configs/flan_t5_base_lora_1to1.toml --mode l
 # results table and error analysis
 python -m adelora.analysis --runs results/zero_shot results/few_shot results/qa_pipeline results/lora_1to1 results/lora \
     --focus results/lora --config configs/flan_t5_base_lora.toml --out results/error_analysis.md
+
+# README figures (reads results/*/metrics.json and results/error_analysis.md)
+pip install -e ".[figures]"
+python scripts/make_figures.py
 ```
 
 The config loads `google/flan-t5-base` from the Hugging Face Hub. If the Hub is not reachable, `scripts/convert_t5x_flan_t5.py` rebuilds the same model from Google's public T5X checkpoint, and `--model PATH` points the scripts at it. That is how the numbers above were produced.
@@ -102,7 +148,7 @@ The config loads `google/flan-t5-base` from the Hugging Face Hub. If the Hub is 
 
 ```
 configs/                run configs (TOML): the reported run and the 1:1 first run
-scripts/                data download, T5X checkpoint converter
+scripts/                data download, T5X checkpoint converter, README figures
 src/adelora/data.py     corpus loading, document-level split, negative sampling
 src/adelora/fmt.py      prompt, target format and output parser
 src/adelora/metrics.py  exact and lenient pair scores, detection scores
@@ -110,6 +156,7 @@ src/adelora/train.py    LoRA training with checkpoint and resume
 src/adelora/evaluate.py baselines and adapter evaluation
 src/adelora/analysis.py results table and error breakdown
 results/                metrics, predictions, training log and error analysis
+docs/figures/           charts used in this README
 tests/                  unit tests for data, format, metrics and the bootstrap
 ```
 
