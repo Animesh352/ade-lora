@@ -109,7 +109,7 @@ def errors_chart() -> None:
     ax.set_xlim(0, 260)
     ax.set_xlabel("Test sentences", color=TEXT_2, fontsize=9)
     ax.set_title(
-        "Every negative in training: 71% fewer false alarms, more misses",
+        "False alarms and misses, first run vs retrained",
         loc="left",
         color=TEXT,
         fontsize=11,
