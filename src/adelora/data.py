@@ -9,9 +9,9 @@ The corpus ships as two files:
 
 Sentences are grouped so that each example is one sentence with all of its
 gold pairs (possibly none). The split is made by PubMed ID, so no abstract
-contributes sentences to more than one split. This matters: sentences from the
-same case report share drugs and phrasing, and a sentence-level random split
-would leak them into the test set.
+contributes sentences to more than one split. Sentences from the same case
+report share drugs and phrasing, so a sentence-level random split would leak
+them into the test set.
 """
 
 from __future__ import annotations
