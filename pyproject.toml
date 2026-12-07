@@ -20,6 +20,7 @@ train = [
   "accelerate>=0.34",
 ]
 convert = ["numpy>=1.26"]
+figures = ["matplotlib>=3.8"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
