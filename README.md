@@ -105,7 +105,7 @@ The first run sampled one negative per positive and reported a pair on 227 of th
 
 Exact recall is 0.77 on sentences with one gold pair, 0.56 with two and 0.41 with three or more.
 
-I read 40 of the first run's false alarms. 13 looked like real adverse effects that the corpus does not label, 7 were arguable and 20 were model errors. See [results/false_alarm_audit.md](results/false_alarm_audit.md) for the sentences and [results/error_analysis.md](results/error_analysis.md) for the full breakdown.
+Some of the false alarms look like real adverse effects that the corpus does not label. [results/false_alarm_audit.md](results/false_alarm_audit.md) lists 40 of them with informal labels, and [results/error_analysis.md](results/error_analysis.md) has the full breakdown.
 
 ## Known issues
 

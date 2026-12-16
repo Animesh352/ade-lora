@@ -1,15 +1,15 @@
-# Hand audit of LoRA false alarms (first run, 1:1 negatives)
+# Sample of LoRA false alarms (first run, 1:1 negatives)
 
 The first LoRA run (results/lora_1to1) reported a pair on 227 test sentences that the corpus marks as negative.
-I read a random sample of 40 of them (seed 1) and judged each one myself. These are my own calls, not expert annotation.
+This is a random sample of 40 of them (seed 1). The labels are informal and not expert annotation.
 
 - Reads as an ADE report that the corpus left unannotated: 13
 - Arguable (hedged, implied, or the effect span is vague): 7
 - Model error (no drug caused the condition, or the condition was being treated): 20
 
-So a real share of the false alarms are likely missing labels in the corpus, which means exact precision is understated by an unknown amount. The rest are genuine mistakes, mostly the model reading a treated condition or a disease cause as an adverse effect.
+Some of the false alarms are probably missing labels in the corpus, so exact precision may be understated. Most of the model errors are a treated condition or a disease cause read as an adverse effect.
 
-| # | Sentence | Predicted | My call |
+| # | Sentence | Predicted | Label |
 |---|---|---|---|
 | 0 | Aortic thrombosis resolved with enoxaparin in a patient treated with cisplatin-based regimen for small cell lung cancer. | cisplatin / Aortic thrombosis | arguable |
 | 1 | The profound hyperkalemia that occurred in these two patients is thought to be the result of an inability to metabolize the administered arginine and excrete the excess extracellular potassium. | arginine / hyperkalemia | reads as an ADE report |
