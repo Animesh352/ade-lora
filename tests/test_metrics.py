@@ -41,3 +41,21 @@ def test_recall_on_subset():
     pred = [[("a", "x")]]
     assert recall_on_subset(pred, gold, lambda p: p[0] == "b")["recall"] == 0.0
     assert recall_on_subset(pred, gold, lambda p: p[0] == "a")["recall"] == 1.0
+
+
+def test_evaluate_counts_repeated_pairs_once():
+    # A model that repeats the same pair (with different casing) should not get extra credit or extra
+    # false positives for it.
+    sents = ["5-FU caused mucositis."]
+    gold = [[("5-FU", "mucositis")]]
+    pred = [[("5-FU", "mucositis"), ("5-fu", "Mucositis.")]]
+    m = evaluate(sents, pred, gold, [True])
+    assert m["pairs_exact"]["n_pred"] == 1
+    assert m["pairs_exact"]["precision"] == 1.0
+
+
+def test_evaluate_no_predictions():
+    m = evaluate(["Nothing here."], [[]], [[]], [False])
+    assert m["grounded_rate"] is None
+    assert m["well_formed_rate"] == 0.0
+    assert m["detection"]["accuracy"] == 1.0
