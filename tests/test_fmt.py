@@ -34,3 +34,14 @@ def test_prompt_contains_shots():
     s = build_prompt("Target sentence.", [("Shot sentence.", [("a", "b")])])
     assert "Shot sentence." in s and "drug: a | effect: b" in s
     assert s.endswith("Sentence: Target sentence.\nAnswer:")
+
+
+def test_parser_tolerates_case_spacing_and_trailing_separator():
+    p = parse_output("  Drug:aspirin |Effect:  tinnitus ;  ")
+    assert p.pairs == [("aspirin", "tinnitus")]
+    assert p.well_formed
+
+
+def test_effect_can_contain_colons():
+    p = parse_output("drug: warfarin | effect: bleeding: gastrointestinal")
+    assert p.pairs == [("warfarin", "bleeding: gastrointestinal")]
